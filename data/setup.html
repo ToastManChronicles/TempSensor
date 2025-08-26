@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Temperature Sensor Config</title>
+  <style>
+    body { font-family: system-ui; margin: 10px;background-color:black;color:white;font-weight: 700; }
+    h1 { color: white;  }
+    label { display: block; margin-top: 10px; }
+    input { width: 97.5%; padding: 5px;font-weight: 700; background-color: #D3D3D3;}
+     button {padding: 10px 15px; border-radius:6px;}
+    .section { margin-bottom: 0px; padding: 10px; border: 1px solid #ddd; border-radius: 6px;}
+    .section h2 {display: flex; justify-content: space-between; align-items: center; margin: 5px;}
+    #logout { background: #c33; color: white; border: none; font-weight: 700;}
+    #submit { float:right; margin-top: 10px; background: green; color: white; border: none; font-weight: 700;}
+    #configForm { display: grid; grid-template-columns: 1fr 1fr;gap:10px;}
+    .header{ display: flex; justify-content: space-between; align-items: center;}
+    .toggle-container {align-items: center; gap: 12px;}
+    .toggle-switch {position: relative; display: inline-block; width: 60px; height: 34px;}
+    .toggle-switch input {opacity: 0;width: 0;height: 0;}
+    .slider {position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #c33;  transition: 0.4s;  border-radius: 34px;}
+    .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: 0.4s;  border-radius: 50%;}
+    input:checked + .slider { background-color:green;}
+    input:checked + .slider:before { transform: translateX(26px); }
+    .wham:hover {
+      transform: scale(1.05);
+    }
+    .popup-menu {
+      position: absolute;
+      top: 3rem;
+      right: 0;
+      width: 12rem;
+      background-color: #D3D3D3;
+      border-radius: 0.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      padding: 1rem;
+      margin-top: 0.5rem;
+      
+      transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+      transform: translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .popup-menu.active {
+    
+      transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Styling for the list items inside the menu */
+        .popup-menu ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .popup-menu li:not(:first-child) {
+            margin-top: 0.5rem;
+        }
+
+        /* Styling for the links */
+        .popup-menu a {
+            display: block;
+            padding: 0.5rem 1rem;
+            color: black; /* Equivalent to text-gray-700 */
+            border-radius: 0.375rem;
+            text-decoration: none;
+        }
+
+        .popup-menu a:hover {
+            background-color: white; /* Equivalent to hover:bg-gray-100 */
+        }
+  </style>
+</head>
+<body>
+  <input id="is_default" name="is_default" hidden disabled>
+  <div class="header">
+    <h1 class="inline">Temperature Sensor Config</h1>
+    <div class="menu-container"><img id="wham" src="/wham.png" height="40" width="40">
+        <div id="popup-menu" class="popup-menu">
+            <ul>
+                <li><a href="/">Data</a></li>
+                <li><a href="/setup">Setup</a></li>
+                <li><a href="" onclick="logout()">Logout</a></li>
+            </ul>
+        </div>
+    </div>
+  </div>
+    
+  <form id="configForm">
+    <div class="section">
+      <h2>WiFi Credentials</h2>
+      <label>SSID <input id="wifi_ssid" name="wifi_ssid"></label>
+      <label id="wifipw">Password (leave blank to keep unchanged)<input id="wifi_pass" name="wifi_pass" type="password"></label>
+    </div>
+   
+    <div class="section">
+      <h2>Credentials</h2>
+      <label>Username <input id="admin_user" name="admin_user" readonly></label>
+      <label id="adminpw">New Password (leave blank to keep unchanged) 
+        <input id="admin_pass" name="admin_pass" type="password">
+      </label>
+    </div>
+
+    <div class="section">
+      <h2>MQTT Settings 
+        <div class="toggle-container">
+            <label class="toggle-switch" for="mqtt_enable">
+            <input type="checkbox" id="mqtt_enable" name="mqtt_enable">
+            <span class="slider"></span>
+            </label>
+        </div>
+      </h2>
+      <label>Server <input id="mqtt_server" name="mqtt_server"></label>
+      <label>Port <input id="mqtt_port" name="mqtt_port" type="number"></label>
+      <label>User <input id="mqtt_user" name="mqtt_user"></label>
+      <label>Password (leave blank to keep unchanged)<input id="mqtt_pass" name="mqtt_pass" type="password"></label>
+      <label>Sensor Topic <input id="mqtt_sensor_topic" name="mqtt_sensor_topic"></label>
+      <label>Temperature Topic <input id="mqtt_temp_topic" name="mqtt_temp_topic"></label>
+      <label>Humidity Topic <input id="mqtt_humid_topic" name="mqtt_humid_topic"></label>
+      <label>Pressure Topic <input id="mqtt_press_topic" name="mqtt_press_topic"></label>
+    </div>
+
+    <div class="section">
+      <h2>SMTP Settings
+        <div class="toggle-container">
+            <label class="toggle-switch" for="smtp_enable">
+            <input type="checkbox" id="smtp_enable" name="smtp_enable">
+            <span class="slider"></span></label>
+        </div>
+      </h2>
+      <label>Server <input id="smtp_host" name="smtp_host"></label>
+      <label>Port <input id="smtp_port" name="smtp_port" type="number"></label>
+      <label>Password (leave blank to keep unchanged)<input id="smtp_pass" name="smtp_pass" type="password"></label>
+      <label>Email From Name <input id="smtp_s_name" name="smtp_s_name"></label>
+      <label>Email From <input id="smtp_email" name="smtp_email"></label>
+      <label>Email To Name <input id="smtp_r_name" name="smtp_r_name"></label>
+      <label>Email To <input id="smtp_recipient" name="smtp_recipient"></label>
+      <label>Email Subject <input id="smtp_subject" name="smtp_subject"></label>
+    </div>
+
+    <div class="section">
+      <h2>NTP Settings</h2>
+      <label>NTP Server <input id="ntp_server" name="ntp_server"></label>
+      <label>GMT Offset (seconds) <input id="gmtOffset" name="gmtOffset" type="number"></label>
+    </div>
+
+    <div class="section">
+      <h2>Config</h2>
+      <label>Device Name <input id="mqtt_cid" name="mqtt_cid"></label>
+      <label>Temperature Threshold &deg;C <input id="temp_threshold" name="temp_threshold" type="number" step="0.1"></label>
+    </div>
+  </form>
+  <button id="submit" class="submit" type="submit" form="configForm">Save & Restart</button>
+  <p id="status"></p>
+
+  <script>
+    async function loadConfig() {
+      try {
+        const res = await fetch('/api/config');
+        const cfg = await res.json();
+        for (let key in cfg) {
+          const element = document.querySelector(`[name=${key}]`);
+          if (element) {
+            if (element.type === 'checkbox') {
+              element.checked = cfg[key];
+            } else {element.value = cfg[key];}
+          }
+        }
+        check_initial();    
+      } catch (err) {
+        document.getElementById('status').textContent = "Error loading config.";
+      }
+    }
+
+    document.getElementById('configForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      let data = {};
+      new FormData(e.target).forEach((v, k) => data[k] = v);
+
+      try {
+        await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        document.getElementById('status').textContent = "Saved! Restarting temperature sensor...";
+        setTimeout(() => {window.location.href = '/';}, 3000);
+      } catch (err) {
+        document.getElementById('status').textContent = "Error saving config.";      }
+    });
+    
+    function logout() {
+        fetch('/401')
+             .then(response => {
+          if (response.status === 401) {
+            window.location.href = '/'; 
+        }
+        })
+        .catch(error => {
+        console.error('Logout failed due to a network error:', error);
+        });
+    }
+    
+    function check_initial(){
+      if (document.getElementById('is_default').value === "true"){
+        const label1 = document.getElementById('wifipw').closest('label');
+        label1.innerHTML = 'Password (Required for initial config)<input id="wifi_pass" name="wifi_pass" type="password" required>';
+        document.getElementById('wifipw').closest('label').style.color='red';
+        const label2 = document.getElementById('adminpw').closest('label');
+        label2.innerHTML = 'Password (Required for initial config)<input id="admin_pass" name="admin_pass" type="password" required>';
+        document.getElementById('admin_pass').closest('label').style.color='red';
+      }
+
+          const wham = document.getElementById('wham');
+    const popupMenu = document.getElementById('popup-menu');
+
+    wham.addEventListener('click', () => {
+      popupMenu.classList.toggle('active');
+    });
+
+    document.addEventListener('click', (event) => {
+      const isClickInsideMenu = popupMenu.contains(event.target);
+      const isClickOnIcon = wham.contains(event.target);
+      if (!isClickInsideMenu && !isClickOnIcon) {
+        popupMenu.classList.remove('active');
+      }
+    });
+    }
+
+    loadConfig();
+  </script>
+</body>
+</html>

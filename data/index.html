@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Temperature Sensor Config</title>
+  <style>
+    body { font-family: system-ui; margin: 10px;background-color:black;color:white;font-weight: 700; }
+    h1 { color: white; display: flex; justify-content: space-between; align-items: center;}
+    label { display: block; margin-top: 10px; }
+    input { width: 97.5%; padding: 5px;font-weight: 700; background-color: #D3D3D3;}
+    #display input{background-color: transparent; color: white;  box-shadow: none; outline: none; border:none;}
+    .section { margin-bottom: 0px; padding: 10px; border: 1px solid #ddd; border-radius: 6px;}
+    .section h2 {display: flex; justify-content: space-between; align-items: center; margin: 5px;}
+    .inline{ display: inline-block;}
+    #header{ display: flex; justify-content: space-between; align-items: center;}
+    #display{display: grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; margin-bottom: 10px;};
+    .wham:hover {
+      transform: scale(1.05);
+    }
+    .popup-menu {
+      position: absolute;
+      top: 3rem;
+      right: 0;
+      width: 12rem;
+      background-color: #D3D3D3;
+      border-radius: 0.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      padding: 1rem;
+      margin-top: 0.5rem;
+      
+      transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+      transform: translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .popup-menu.active {
+    
+      transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Styling for the list items inside the menu */
+        .popup-menu ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .popup-menu li:not(:first-child) {
+            margin-top: 0.5rem;
+        }
+
+        /* Styling for the links */
+        .popup-menu a {
+            display: block;
+            padding: 0.5rem 1rem;
+            color: black; /* Equivalent to text-gray-700 */
+            border-radius: 0.375rem;
+            text-decoration: none;
+        }
+
+        .popup-menu a:hover {
+            background-color: white; /* Equivalent to hover:bg-gray-100 */
+        }
+  </style>
+</head>
+<body>
+  <div id="header">
+  <h1 class="inline">Temperature Sensor Data</h1><div class="menu-container"></div><img id="wham" src="/wham.png" height="40" width="40">
+        <div id="popup-menu" class="popup-menu">
+            <ul>
+                <li><a href="/">Data</a></li>
+                <li><a href="/setup">Setup</a></li>
+                <li><a href="" onclick="logout()">Logout</a></li>
+            </ul>
+        </div>
+      </div>
+  </div>
+  <div id="display">
+    <div class="section inline">
+      <h2>Temperature <sup>&deg;C - &deg;F</sup></h2>
+      <label>Average: <input id="temp_avg" readonly disabled></label>
+      <label>Lowest: <input id="temp_min" readonly disabled></label>
+      <label>Highest: <input id="temp_max" readonly disabled></label>
+    </div>
+    <div class="section inline">
+      <h2>Pressure <sup>hPa - psi - bar</sup></h2>
+      <label>Average: <input id="press_avg" readonly disabled></label>
+      <label>Lowest: <input id="press_min" readonly disabled></label>
+      <label>Highest: <input id="press_max" readonly disabled></label>
+    </div>
+    <div class="section inline">
+      <h2>Humidity <sup>%RH</sup></h2>
+      <label>Average: <input id="humid_avg" readonly disabled></label>
+      <label>Lowest: <input id="humid_min" readonly disabled></label>
+      <label>Highest: <input id="humid_max" readonly disabled></label>
+    </div>
+  </div>  
+  <p id="status">WebGui updates every 2.5 minutes.<br>Averages = 1 sample per 5 secconds over (5 minutes via mqtt or between 1 and 5 minutes web gui) .<br> Min/Max over (5 minutes via mqtt or between 1 and 5 minutes web gui).<br>Temperature is the sum of 2 sensors.</p>
+<script>
+    function Patopsi(pascals){
+      const psi = pascals / 6894.76;
+      return psi.toFixed(2);
+    }
+
+    function Patobar(pascals){
+      const bar = pascals / 100000;
+      return bar.toFixed(2);
+    }
+
+    function PatohPa(pascals)
+    {
+      const hectaPsacals = pascals / 100;
+      return hectaPsacals.toFixed(2);
+    }
+
+    function CtoF(celsius) {
+      const fahrenheit = (celsius * 9/5) + 32;
+      return fahrenheit.toFixed(2);
+    } 
+
+    async function loadData() {
+      try {
+        const res = await fetch('/api/data');
+        const data = await res.json();
+        document.getElementById('temp_avg').value = data.temp_avg.toFixed(2) + " - " + CtoF(data.temp_avg);
+        document.getElementById('temp_min').value = data.temp_min.toFixed(2) + " - " + CtoF(data.temp_min);
+        document.getElementById('temp_max').value = data.temp_max.toFixed(2) + " - " + CtoF(data.temp_max);
+        document.getElementById('humid_avg').value = data.humid_avg.toFixed(2);
+        document.getElementById('humid_min').value = data.humid_min.toFixed(2);
+        document.getElementById('humid_max').value = data.humid_max.toFixed(2);
+        document.getElementById('press_avg').value = PatohPa(data.press_avg) + " - " + Patopsi(data.press_avg) + " - " + Patobar(data.press_avg);
+        document.getElementById('press_min').value = PatohPa(data.press_min) + " - " + Patopsi(data.press_min) + " - " + Patobar(data.press_min);
+        document.getElementById('press_max').value = PatohPa(data.press_max) + " - " + Patopsi(data.press_max) + " - " + Patobar(data.press_max);
+      } catch (err) {
+        console.error("Error loading live data", err);
+      }
+    }
+    loadData();
+    setInterval(loadData, 150000);
+
+    const wham = document.getElementById('wham');
+    const popupMenu = document.getElementById('popup-menu');
+
+    wham.addEventListener('click', () => {
+      popupMenu.classList.toggle('active');
+    });
+
+    document.addEventListener('click', (event) => {
+      const isClickInsideMenu = popupMenu.contains(event.target);
+      const isClickOnIcon = wham.contains(event.target);
+      if (!isClickInsideMenu && !isClickOnIcon) {
+        popupMenu.classList.remove('active');
+      }
+    });
+
+    function logout() {
+      fetch('/401')
+      .then(response => {
+        if (response.status === 401) {
+          window.location.href = '/'; 
+        }
+      })
+    .catch(error => {
+      console.error('Logout failed due to a network error:', error);
+    });
+  }
+  </script>
+</body>
+</html>
